@@ -19,21 +19,17 @@ The scripts leave `mode_pref`, LTE/NR bands, cell locks and `nr5g_disable_mode` 
 
 The live watcher does not implement a continuous PDP reconnect loop. It does not repeatedly restart a broken network connection.
 
-## Install
-
 ## Install the SIM Auto-Profile Script v2.3.1
-Download  SIM Auto-Profile Script v2.3.1 from Asset 
-Extract the ZIP file and place the extracted folder at:
-see file Path<br> 
 
+Download the [v2.3.1 ZIP](https://github.com/akswap/5G_CPE_ZX7981PG/releases/download/ZX7981PG/ZX7981PG-SIM1-Jio-Airtel-Vi-Auto-v2.3.1.zip) and extract it. This release checks the SIM1 operator at boot. The commands below expect this extracted folder:
 
 ```text
-C:\ZX7981PG-SIM1-Jio-Airtel-Vi-Auto-v2.3.1.zip\auto_profile_v2
+C:\ZX7981PG-SIM1-Jio-Airtel-Vi-Auto-v2.3.1\auto_profile_v2
 ```
 
 ### 1. Copy the files using Windows PowerShell
 
-Open **Windows PowerShell** and run:
+Connect your PC to the ZX7981PG. Open **Windows PowerShell** and run the following commands. If you extracted the ZIP elsewhere, use the actual paths to the two files. If you changed the router's LAN IP, replace `192.168.88.1` throughout.
 
 ```powershell
 scp -O "C:\ZX7981PG-SIM1-Jio-Airtel-Vi-Auto-v2.3.1\auto_profile_v2\usr\bin\sim-profile-onboot" root@192.168.88.1:/tmp/sim-profile-onboot
@@ -45,13 +41,13 @@ scp -O "C:\ZX7981PG-SIM1-Jio-Airtel-Vi-Auto-v2.3.1\auto_profile_v2\etc\init.d\si
 
 Enter the router’s root password when prompted.
 
-If you receive an SSH host-key error, first run:
+If SSH reports that the host key changed, verify that the IP leads to your ZX7981PG and confirm the new fingerprint before replacing the saved key. Once verified, remove the old entry:
 
 ```powershell
 ssh-keygen -R 192.168.88.1
 ```
 
-Then repeat the two `scp` commands.
+Then repeat the two `scp` commands and accept the verified fingerprint when prompted. Continue to step 2 once both copies succeed.
 
 ### 2. Connect to the router through SSH
 
@@ -89,7 +85,7 @@ sh -n /tmp/sim-profile-onboot
 sh -n /tmp/sim-profile-onboot-init
 ```
 
-If these commands produce no output, the shell syntax is valid.
+If these commands produce no output, the shell syntax is valid. Fix any missing-file or syntax error before continuing.
 
 Check the script version:
 
@@ -132,7 +128,8 @@ PROFILE_ENABLED
 Check the detected operator and current profile:
 
 ```sh
-/usr/bin/sim-profile-onboot --statusstatus
+/usr/bin/sim-profile-onboot --status
+logread -e sim-profile-onboot
 ```
 
 Apply the correct profile for the currently active SIM:
@@ -145,11 +142,13 @@ The script automatically detects the active Jio, Airtel or Vi SIM and applies th
 
 If the saved profile changes, the script may reboot the router once so that the new APN/PDP configuration is applied cleanly.
 
+This completes the v2.3.1 ZIP installation.
 
+## Alternative setup for live SIM-slot switching
 
+Use this setup when you want the router to detect SIM-slot changes while running. It installs both scripts from the repository and replaces the boot script from the v2.3.1 ZIP if it is already present. The v2.3.1 boot-only setup above ends at step 6.
 
-
-Copy both scripts to the router:
+From the repository folder in PowerShell, copy both scripts to the router:
 
 ```powershell
 scp -O .\scripts\sim-profile-onboot root@192.168.88.1:/tmp/
@@ -230,6 +229,11 @@ Never start multiple manual copies of the selector. If several copies or blocked
 /etc/init.d/sim-profile-onboot stop 2>/dev/null
 for p in $(ps w | awk '$0 ~ /\/usr\/bin\/sim-profile-(onboot|live)/ && $0 !~ /awk/ {print $1}'); do kill -9 "$p"; done
 for p in $(ps w | awk '$0 ~ /ubus .*call lteat/ && $0 !~ /awk/ {print $1}'); do kill -9 "$p"; done
+rm -f /tmp/sim-profile-onboot.lock /tmp/sim-profile-live.lock
+/etc/init.d/lte restart
+```
+
+Wait about 30 seconds before testing `ubus -t 5 call lteat send '{"cmd":"AT"}'`.ps w | awk '$0 ~ /ubus .*call lteat/ && $0 !~ /awk/ {print $1}'); do kill -9 "$p"; done
 rm -f /tmp/sim-profile-onboot.lock /tmp/sim-profile-live.lock
 /etc/init.d/lte restart
 ```
