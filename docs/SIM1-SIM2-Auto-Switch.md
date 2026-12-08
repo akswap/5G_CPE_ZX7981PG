@@ -233,10 +233,4 @@ rm -f /tmp/sim-profile-onboot.lock /tmp/sim-profile-live.lock
 /etc/init.d/lte restart
 ```
 
-Wait about 30 seconds before testing `ubus -t 5 call lteat send '{"cmd":"AT"}'`.ps w | awk '$0 ~ /ubus .*call lteat/ && $0 !~ /awk/ {print $1}'); do kill -9 "$p"; done
-rm -f /tmp/sim-profile-onboot.lock /tmp/sim-profile-live.lock
-/etc/init.d/lte restart
-```
-
 Wait about 30 seconds before testing `ubus -t 5 call lteat send '{"cmd":"AT"}'`.
-ok
