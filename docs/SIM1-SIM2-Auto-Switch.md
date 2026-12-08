@@ -239,4 +239,4 @@ rm -f /tmp/sim-profile-onboot.lock /tmp/sim-profile-live.lock
 ```
 
 Wait about 30 seconds before testing `ubus -t 5 call lteat send '{"cmd":"AT"}'`.
-
+ok
