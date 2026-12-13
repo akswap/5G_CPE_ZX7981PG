@@ -81,6 +81,10 @@ ping6 -c 4 2405:200:800::11
 ping -c 4 1.1.1.1
 ```
 
+## Jio India MBN update
+
+[Step-by-step ZX7981PG modem profile guide](docs/Jio-MBN-Update-ZX7981PG.md)
+
 ## Recovery firmware
 
 The successful UART/TFTP recovery used:
