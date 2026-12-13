@@ -62,7 +62,7 @@ The scripts change only:
 They do **not** automatically change RAT preference, MBN profile, LTE/NR bands or cell locks.
 
 > [!IMPORTANT]
-> Read the [installation and recovery notes](docs/SIM1-SIM2-Auto-Switch.md) before copying scripts to a router. Validate them on your exact firmware and keep SSH/UART recovery access available.
+> Validate them on your exact firmware and keep SSH/UART recovery access available.
 
 The repository scripts are documented reference versions and have passed shell syntax checks. Back up and compare any known-good installed version before replacing it; retest SIM1/SIM2 and every operator profile on the target router.
 
