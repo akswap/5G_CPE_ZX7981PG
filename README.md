@@ -48,18 +48,6 @@ ubus -t 10 call lteat send '{"cmd":"AT+QHWVER"}'
 
 Jio was tested on **NR5G-SA TDD n78** with a native IPv6 session and OpenWrt-created 464XLAT interface for IPv4 compatibility. On the tested new/recovered CPE, Jio registration also required MBN `AutoSel=0` with `ROW_Commercial` selected; follow the Jio guide before applying APN settings. Airtel NSA requires an LTE anchor and an attached n78 secondary carrier.
 
-## Scripts
-
-- [`sim-profile-onboot`](scripts/sim-profile-onboot) — selects the profile for the active SIM after boot.
-- [`sim-profile-live`](scripts/sim-profile-live) — detects an active SIM identity change and restarts LTE once after applying the matching profile.
-
-The scripts change only:
-
-- `lte.main.apnselect`
-- `lte.main.apn`
-- `lte.main.ipv6`
-
-They do **not** automatically change RAT preference, MBN profile, LTE/NR bands or cell locks.
 
 > [!IMPORTANT]
 > Validate them on your exact firmware and keep SSH/UART recovery access available.
