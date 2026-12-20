@@ -79,8 +79,29 @@ ubus -t 10 call lteat send '{"cmd":"AT+QHWVER"}'
 | Guide | Purpose |
 |---|---|
 | [UART/TFTP recovery](docs/UART-TFTP-Recovery.md) | Recover the router through MediaTek U-Boot using a verified firmware image |
-| [Jio 5G SA setup](docs/Jio-5G-SA-Setup.md) | Review the original recovery setup for `jionet`, IPv6-only PDP, n78 and 464XLAT |
+| [Jio 5G SA setup](docs/Jio-5G-SA-Setup.md) | Historical manual recovery and setup for `jionet`, IPv6-only PDP, n78 and 464XLAT |
 | [Airtel 5G NSA setup](docs/Airtel-5G-NSA-Setup.md) | Configure dual stack and distinguish LTE carrier aggregation from active NSA |
+
+## SIM switching and modem profiles
+
+**ZX7981PG users should check the modem profiles before switching SIMs.** With `AutoSel=1`, the modem can select a compatible MBN when the SIM changes. This depends on the profiles installed in the modem and how its firmware matches them to the SIM. The router firmware does not install a missing carrier profile.
+
+| SIM | Expected active profile on the tested setup |
+|---|---|
+| Jio | `Commercial-Reliance` |
+| Airtel | `ROW_Commercial` |
+| Other operators | Check the active profile. Some use `ROW_Commercial`, others may have their own carrier profile. |
+
+Check these values in the AT console after the SIM registers.
+
+```text
+AT+QMBNCFG="AutoSel"
+AT+QMBNCFG="List"
+```
+
+Check the **active** flag as well as the selected flag. If Jio is missing its compatible profile, review the [PG MBN guide](docs/Jio-MBN-Update-ZX7981PG.md) before importing anything. Manual selection with `AutoSel=0` in the older guides was a recovery procedure. It disables automatic switching. Leave a working automatic setup alone.
+
+The tested **ZX7981PM** already switched between Jio and Airtel with its default profiles. No manual MBN change was needed on that unit.
 
 ## Tested operator profiles
 
@@ -90,7 +111,7 @@ ubus -t 10 call lteat send '{"cmd":"AT+QHWVER"}'
 | Airtel | `airtelgprs.com` | `1` | `quectel-CM -4 -6 -s airtelgprs.com` |
 | Vi | `www` | `1` | `quectel-CM -4 -6 -s www` |
 
-Jio was tested on **NR5G-SA TDD n78** with a native IPv6 session and OpenWrt-created 464XLAT interface for IPv4 compatibility. The original recovered unit used `AutoSel=0` with `ROW_Commercial`. The later 9.6.1 setup used `AutoSel=1`. Start with automatic selection and check registration before changing modem profiles. The recommended image does not force an MBN. Airtel NSA requires an LTE anchor and an attached n78 secondary carrier.
+Jio was tested on **NR5G-SA TDD n78** with a native IPv6 session and OpenWrt-created 464XLAT interface for IPv4 compatibility. Airtel NSA requires an LTE anchor and an attached n78 secondary carrier.
 
 
 > [!IMPORTANT]
