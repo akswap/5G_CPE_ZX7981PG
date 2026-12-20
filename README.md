@@ -1,11 +1,55 @@
-# ZX7981PG 5G CPE Documentation
+# ZX7981PG 5G CPE firmware and recovery
 
-Community documentation for the **ZX7981PG** 5G CPE based on the MediaTek MT7981 platform and a Quectel cellular modem.
+**Recommended · 9.6.1 SFE-CM-Off** for the tested ZX7981PG dual-UBI hardware. This build addresses download stalls over 464XLAT and IPv6 return-path failures when a second router sits behind the PG.
 
-This repository brings together the tested UART/TFTP firmware recovery procedure, Jio 5G SA configuration, Airtel 5G NSA checks and automatic APN/PDP profile switching for SIM1/SIM2.
+[![Download ZX7981PG-9.6.1-464XLAT-IPv6-128-SFE-CM-Off-Signed-sysupgrade.bin](https://img.shields.io/badge/Download-9.6.1%20SFE%20CM%20Off-16803c?style=for-the-badge)](https://github.com/akswap/5G_CPE_ZX7981PG/releases/download/v9.6.1-ipv6-128-sfe-cm-off/ZX7981PG-9.6.1-464XLAT-IPv6-128-SFE-CM-Off-Signed-sysupgrade.bin)
+
+[Release notes](https://github.com/akswap/5G_CPE_ZX7981PG/releases/tag/v9.6.1-ipv6-128-sfe-cm-off) · [All releases](https://github.com/akswap/5G_CPE_ZX7981PG/releases) · [Recovery guide](docs/UART-TFTP-Recovery.md)
 
 > [!CAUTION]
-> This is an independent community project, not official vendor or OpenWrt support. Hardware revisions and modem firmware can differ. Back up the router configuration and factory/calibration data before making changes.
+> Community firmware for **ZX7981PG only**. Never install these images on ZX7981PM. Confirm your board revision and dual-UBI layout, back up settings and calibration data privately, and have a recovery method ready. Use wired LAN and stable power. Stop if WebUI validation fails.
+
+## Choose a firmware
+
+| Build | When to use it | Direct download |
+|---|---|---|
+| **9.6.1 SFE-CM-Off** | Recommended for daily use on the tested setup. Lightweight Home page, automatic cellular 464XLAT, IPv6 /128 fix and Shortcut-FE manager blocked. | [![Download ZX7981PG-9.6.1-464XLAT-IPv6-128-SFE-CM-Off-Signed-sysupgrade.bin](https://img.shields.io/badge/Download-9.6.1%20SFE%20CM%20Off-16803c?style=for-the-badge)](https://github.com/akswap/5G_CPE_ZX7981PG/releases/download/v9.6.1-ipv6-128-sfe-cm-off/ZX7981PG-9.6.1-464XLAT-IPv6-128-SFE-CM-Off-Signed-sysupgrade.bin) |
+| [10.0.0 DualStack](docs/ZX7981PG-10.0.0-Firmware-Changelog.md) | Alternative for the 10.x WebUI and dual-stack features. The 9.6.1 fixes below apply to the recommended build. | [![Download ZX7981PG-10.0.0-Final-IPv6-IPV4-DualStack-sysupgrade.bin](https://img.shields.io/badge/Download-10.0.0%20DualStack-0969da?style=for-the-badge)](https://github.com/akswap/5G_CPE_ZX7981PG/releases/download/ZX7981PG-10.0.0-IPv4-DNS-Jio-LB/ZX7981PG-10.0.0-Final-IPv6-IPV4-DualStack-sysupgrade.bin) |
+| [9.6.1 stock](https://github.com/akswap/5G_CPE_ZX7981PG/releases/tag/ZX7981PG) | Original image used in the documented UART/TFTP recovery. | [![Download ZX7981PG-9.6.1-260730-143345-sysupgrade.bin](https://img.shields.io/badge/Download-9.6.1%20Stock-59636e?style=for-the-badge)](https://github.com/akswap/5G_CPE_ZX7981PG/releases/download/ZX7981PG/ZX7981PG-9.6.1-260730-143345-sysupgrade.bin) |
+
+<details>
+<summary>SHA-256 checksums for the three downloads</summary>
+
+```text
+dd8944697c4b9860735bfa85326e9377ce13e8d6091c79d4932c60569a7ae838  ZX7981PG-9.6.1-464XLAT-IPv6-128-SFE-CM-Off-Signed-sysupgrade.bin
+6c8775d4e3cdf68ec2962a5b2df33c3b70f62e53ef1fe7d989b4e79df48fbf95  ZX7981PG-10.0.0-Final-IPv6-IPV4-DualStack-sysupgrade.bin
+f81ffcf83610b20e733f186d7d3971f82bed8e3ed13a35d916d16b1f132c4eed  ZX7981PG-9.6.1-260730-143345-sysupgrade.bin
+```
+
+</details>
+
+## What changed in 9.6.1 SFE-CM-Off
+
+| Area | Included fixes |
+|---|---|
+| Download stalls | Blocks automatic loading of `shortcut_fe_cm` at boot and on service restarts. Preserves firewall restart behavior. The two engine modules may still appear in `lsmod`. |
+| IPv6 forwarding | Exempts only the uplink's own /128 addresses from MASQUERADE. Forwarded clients sharing its /64 now get translated. Rules refresh as WAN6 and cellular IPv6 change. |
+| Cellular startup | Starts the QMI driver early and applies `force_link` on `lte0` and `lte06`. Includes Airtel dual-stack recovery. Wired DHCPv6 runs with wired CLAT off. |
+| Jio and 464XLAT | When enabled, CLAT starts on IPv6-only cellular service with NAT64. A usable native cellular IPv4 address and default route suppress CLAT or remove it if the lease arrives late. Wired IPv4 does not suppress cellular CLAT. Includes prefix fallback, return packet marking and recovery without the delayed IPv6 restart. |
+| Load balancing | Applies WAN priority, cellular priority or weighted balancing to HTTPS and default traffic. Disables HTTPS stickiness so parallel connections can use different links. Includes separate IPv4/IPv6 tracking, saved targets, CLAT weight sync, failover membership and a balance-mode boot check. |
+| Home dashboard | Shows Internet status, active uplinks, separate WAN and cellular speeds every two seconds, cellular IPv4, DNS and uptime. Displays SA PCC and NSA PSCell, filters stale LTE rows in SA mode and avoids extra MIMO polling. |
+
+### Installation and checks
+
+Use **Keep Settings** on a compatible 9.6.1 upgrade to preserve your configuration. The fixes are built in. No extra patch archive is required. A fresh install defaults to `jionet`, Auto radio mode and 40% WAN / 60% cellular weights for balanced mode. For Airtel, select `airtelgprs.com` and IPv4/IPv6. First-boot defaults enable cellular CLAT for jionet and disable it for airtelgprs.com.
+
+After reboot, run `lsmod | grep shortcut_fe` and confirm that `shortcut_fe_cm` is absent. Check IPv4 and IPv6 using the commands below. The displayed base version remains 9.6.1.
+
+### Observed results
+
+On the tested PG, the installed kernel and root filesystem matched the signed image. The manager stayed off after reboot. IPv4 over CLAT and native IPv6 each returned 16/16 pings.
+
+With **PG LAN connected to PM WAN** and load balancing enabled on PM, the PM dashboard showed 236.69 Mbps from PG plus 287.92 Mbps from PM cellular, **524.61 Mbps combined** during a multi-connection download. This is a two-router snapshot. Speeds vary with signal, network load and server.
 
 ## Tested hardware and modem identification
 
@@ -35,7 +79,7 @@ ubus -t 10 call lteat send '{"cmd":"AT+QHWVER"}'
 | Guide | Purpose |
 |---|---|
 | [UART/TFTP recovery](docs/UART-TFTP-Recovery.md) | Recover the router through MediaTek U-Boot using a verified firmware image |
-| [Jio 5G SA setup](docs/Jio-5G-SA-Setup.md) | Apply the tested `ROW_Commercial` MBN prerequisite, then configure `jionet`, IPv6-only PDP, n78 and 464XLAT |
+| [Jio 5G SA setup](docs/Jio-5G-SA-Setup.md) | Review the original recovery setup for `jionet`, IPv6-only PDP, n78 and 464XLAT |
 | [Airtel 5G NSA setup](docs/Airtel-5G-NSA-Setup.md) | Configure dual stack and distinguish LTE carrier aggregation from active NSA |
 
 ## Tested operator profiles
@@ -46,13 +90,13 @@ ubus -t 10 call lteat send '{"cmd":"AT+QHWVER"}'
 | Airtel | `airtelgprs.com` | `1` | `quectel-CM -4 -6 -s airtelgprs.com` |
 | Vi | `www` | `1` | `quectel-CM -4 -6 -s www` |
 
-Jio was tested on **NR5G-SA TDD n78** with a native IPv6 session and OpenWrt-created 464XLAT interface for IPv4 compatibility. On the tested new/recovered CPE, Jio registration also required MBN `AutoSel=0` with `ROW_Commercial` selected; follow the Jio guide before applying APN settings. Airtel NSA requires an LTE anchor and an attached n78 secondary carrier.
+Jio was tested on **NR5G-SA TDD n78** with a native IPv6 session and OpenWrt-created 464XLAT interface for IPv4 compatibility. The original recovered unit used `AutoSel=0` with `ROW_Commercial`. The later 9.6.1 setup used `AutoSel=1`. Start with automatic selection and check registration before changing modem profiles. The recommended image does not force an MBN. Airtel NSA requires an LTE anchor and an attached n78 secondary carrier.
 
 
 > [!IMPORTANT]
-> Validate them on your exact firmware and keep SSH/UART recovery access available.
+> Validate operator settings on your exact firmware and keep SSH/UART recovery access available.
 
-The repository scripts are documented reference versions and have passed shell syntax checks. Back up and compare any known-good installed version before replacing it; retest SIM1/SIM2 and every operator profile on the target router.
+After a SIM change, confirm the APN, PDP type and active radio bands on your unit.
 
 ## Quick Jio status check
 
@@ -82,7 +126,7 @@ Size: 19,857,408 bytes (0x12f0000)
 SHA-256: f81ffcf83610b20e733f186d7d3971f82bed8e3ed13a35d916d16b1f132c4eed
 ```
 
-See the [GitHub release](https://github.com/akswap/ZX7981PG/releases/tag/ZX7981PG) and verify the checksum before flashing. Use only `mtkupgrade fw` for the documented recovery path; do not flash BL2/FIP or run raw erase commands.
+See the [GitHub release](https://github.com/akswap/5G_CPE_ZX7981PG/releases/tag/ZX7981PG) and verify the checksum before flashing. Use only `mtkupgrade fw` for the documented recovery path; do not flash BL2/FIP or run raw erase commands.
 
 ## UART reference
 
